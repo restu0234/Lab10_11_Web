@@ -344,6 +344,85 @@ Pada bagian ini, konsep Pemrograman Berorientasi Objek (PHP OOP) dan arsitektur 
 
 ---
 
+Berikut jawaban untuk pertanyaan-pertanyaan pemahaman berdasarkan konsep PHP OOP dan arsitektur aplikasi modular CRUD (`lab10_php_oop`):
+
+### 1. Perbedaan `class` dan `object` dengan contoh
+
+* **`class`** adalah cetak biru (*blueprint*) atau kerangka yang mendefinisikan struktur (properti/atribut) dan perilaku (*method*/fungsi).
+* **`object`** adalah instansiasi nyata dari `class` di memori yang memiliki nilai properti masing-masing.
+* **Contoh:** Pada praktikum `mobil.php`, `class Mobil` adalah rancangannya (memiliki properti merk, warna, harga), sedangkan `$mobil1 = new Mobil()` (BMW Biru) dan `$mobil2 = new Mobil()` (Toyota Hijau) adalah *object*-nya.
+
+### 2. Fungsi `constructor` dan kapan `__construct()` dijalankan
+
+* **Fungsi:** Menginisialisasi nilai awal properti, menyiapkan dependensi (seperti koneksi DB), atau menjalankan setup wajib saat objek dibuat.
+* **Waktu eksekusi:** Otomatis dijalankan **tepat saat instansiasi objek menggunakan `new`** (sebelum *method* lain dipanggil).
+
+### 3. Perbedaan `public`, `private`, dan `protected`
+
+* **`public`:** Dapat diakses dari mana saja (di dalam *class*, *subclass*, maupun dari luar objek).
+* **`private`:** Hanya dapat diakses di dalam *class* tempat properti/method tersebut didefinisikan.
+* **`protected`:** Dapat diakses di dalam *class* itu sendiri serta *class* turunannya (*child class* / pewarisan), tetapi tidak dari luar objek.
+
+### 4. Fungsi `$this` di dalam *method* `class`
+
+* `$this` adalah pseudo-variabel yang mereferensikan **instance objek aktif saat ini**. Fungsinya untuk mengakses properti atau *method* milik objek tersebut (misalnya `$this->harga` atau `$this->ubahHarga(...)`) agar tidak tertukar dengan variabel lokal.
+
+### 5. Mengapa *class library* tidak langsung menghasilkan halaman ketika file *class* dibuka
+
+* File *class library* (seperti `class/database.php`, `class/form.php`, atau `class/produk.php`) hanya berisi definisi struktur dan logika yang siap pakai, bukan *output* tampilan atau pemanggilan eksekusi langsung. Halaman baru terbentuk ketika *class* di-`require`/`include`, diinstansiasi, dan *method*-nya dipanggil oleh *controller*/modul atau *view*.
+
+### 6. Alur penggunaan *class* `Form` dari membuat *object* hingga menampilkan form
+
+1. Memuat definisi *class* `Form` (`require_once`).
+2. Membuat objek dengan parameter aksi/metode (misalnya `$form = new Form('proses.php', 'POST');`).
+3. Mendaftarkan/menambahkan *field* (input teks, *select*, *checkbox*, *textarea*, tombol submit) melalui *method* *builder*.
+4. Merender/menampilkan HTML form ke halaman (misalnya `$form->displayForm();` atau `echo $form->render();`).
+
+### 7. Tanggung jawab *class* `Database`
+
+* Mengelola siklus koneksi ke server MySQL/MariaDB (membuka, mengecek error, menutup koneksi).
+* Menyediakan antarmuka eksekusi query (select, insert, update, delete) dan helper pengambilan hasil secara konsisten.
+* Membantu keamanan akses data (misalnya *escaping*/prepared statement dan penanganan *error* koneksi).
+
+### 8. Mengapa konfigurasi koneksi dipisahkan dari *class* `Database`
+
+* **Keamanan & fleksibilitas:** Kredensial (`host`, `user`, `pass`, `dbname`) mudah diubah per lingkungan (lokal/XAMPP, staging, produksi) tanpa mengubah kode inti *class*.
+* **Reusability & separation of concerns:** Class `Database` tetap generik dan bisa dipakai ulang di proyek lain.
+
+### 9. Perbedaan `module` dan `template`
+
+* **`module`:** Menangani logika fitur dan data domain (CRUD artikel, kategori, barang, users, validasi, query DB).
+* **`template`:** Menangani kerangka visual dan tata letak bersama (*header*, *sidebar*, *footer*, CSS/layout) agar tampilan halaman konsisten.
+
+### 10. Fungsi `index.php` sebagai *front controller*
+
+* Menjadi **satu pintu masuk** semua request HTTP ke aplikasi.
+* Mengatur inisialisasi (*session*, *output buffering*, autoload/require helper & config), *routing*, pengecekan autentikasi/proteksi rute, pemanggilan modul, serta penanganan `404`.
+
+### 11. Bagaimana `.htaccess` meneruskan URL ke `index.php`
+
+* Dengan `RewriteEngine On` dan aturan `mod_rewrite` (misalnya `RewriteCond %{REQUEST_FILENAME} !-f` dan `RewriteCond %{REQUEST_FILENAME} !-d`), request ke URL yang bukan file/folder fisik dialihkan secara internal ke `index.php` (sering kali menyertakan path/query sebagai parameter rute), sehingga URL tetap bersih (`.../kategori/index`).
+
+### 12. Mengapa router perlu *whitelist route*
+
+* Mencegah *arbitrary file inclusion* / *path traversal* (misalnya pengguna mencoba mengakses rute `../../config/database` atau file internal yang tidak seharusnya diekspos).
+* Memastikan hanya fitur/halaman yang memang diizinkan dan sudah diverifikasi aksesnya yang dapat diproses.
+
+### 13. Risiko SQL injection dan bagaimana *prepared statement* menguranginya
+
+* **Risiko:** Penyerang menyisipkan potongan sintaks SQL lewat input pengguna untuk memanipulasi query (bypass login, membaca/mengubah/menghapus data, atau merusak tabel).
+* **Peran *prepared statement*:** Struktur query dikirim dan dikompilasi terlebih dahulu oleh database, lalu parameter input dikirim terpisah sebagai data (*bound parameters*). Input diperlakukan sebagai nilai literal, bukan perintah SQL yang dapat dieksekusi.
+
+### 14. Alur *request* browser hingga konten modul ditampilkan
+
+1. Browser mengirim request ke URL (misalnya `/lab10_php_oop/barang/index`).
+2. Web server/Apache memproses `.htaccess` dan meneruskannya ke `index.php`.
+3. `index.php` memulai sesi/config, memparsing rute, dan mencocokkannya dengan *whitelist*.
+4. Cek proteksi/autentikasi (jika belum login pada rute terproteksi, redirect ke `/login` dengan menyimpan `intended_page`).
+5. Memuat *layout* (`header`/`sidebar`) dan mengeksekusi *module* terkait yang memakai `Database`/OOP untuk mengambil atau memproses data.
+6. Hasil dirender ke dalam *layout* (`footer`) lalu dikirim kembali sebagai respons HTML ke browser.
+
+
 ## Kesimpulan
 Seluruh tahapan praktikum—mulai dari pengenalan *class* dan objek di PHP (`mobil.php`), pembuatan basis data dan tabel, pemrosesan form dinamis (`POST`), penerapan aplikasi modular CRUD pada artikel dan kategori, hingga integrasi *class* OOP (`Produk`), *routing* terpusat, autentikasi sesi, manajemen pengguna, CRUD data barang dengan unggah gambar, proteksi rute, dan alur logout—telah berhasil diimplementasikan dan diuji pada `/lab10_php_oop`.
 ```[cite: 63, 64, 65, 66, 67, 68, 69, 70, 71]
