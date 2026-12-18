@@ -3,7 +3,7 @@
 ## Identitas Praktikum
 - **Nama:** Restu Aji Prasetyo
 - **NIM:** 312510034
-- **Kelas:** I253A
+- **Kelas:** I253C
 - **Program Studi:** Teknik Informatika
 - **Institusi:** Universitas Pelita Bangsa
 - **Direktori Proyek:** `/lab10_php_oop`
